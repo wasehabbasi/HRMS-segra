@@ -196,13 +196,28 @@ export default function ATS() {
         }
     }
 
-    async function updateInterviewResult(id, result) {
+    async function updateInterviewResult(id, result, feedback) {
         try {
-            await api.put(`/interviews/${id}`, { result });
+            await api.put(`/interviews/${id}`, { result, feedback });
             setNotice('Interview result updated.');
             await loadData();
         } catch (err) {
             setError(err.response?.data?.message || 'Unable to update interview.');
+        }
+    }
+
+    async function updateInterviewFeedback(id, feedback) {
+        try {
+            await api.put(`/interviews/${id}`, {
+                feedback
+            });
+
+            setNotice('Interview feedback saved successfully.');
+            await loadData();
+        } catch (error) {
+            setError(
+                error.response?.data?.message || 'Feedback save failed.'
+            );
         }
     }
 
@@ -495,7 +510,7 @@ export default function ATS() {
                                 </tr>
                             ))}
                             {!candidates.length && (
-                                <tr><td colSpan="6" className="empty">
+                                <tr><td colSpan="7" className="empty">
                                     No candidates found. Add your first candidate.
                                 </td></tr>
                             )}
@@ -556,6 +571,7 @@ export default function ATS() {
                                 <th>TYPE</th>
                                 <th>INTERVIEWER</th>
                                 <th>RESULT</th>
+                                <th>FEEDBACK</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -575,10 +591,30 @@ export default function ATS() {
                                             <option value="FAIL">FAIL</option>
                                         </select>
                                     </td>
+                                    <td>
+                                        <textarea
+                                            placeholder="Enter interview feedback..."
+                                            defaultValue={i.feedback || ''}
+                                            id={`feedback-${i.id}`}
+                                            rows="2"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const feedback = document.getElementById(
+                                                    `feedback-${i.id}`
+                                                ).value;
+
+                                                updateInterviewFeedback(i.id, feedback);
+                                            }}
+                                        >
+                                            Save Feedback
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                             {!interviews.length && (
-                                <tr><td colSpan="6" className="empty">
+                                <tr><td colSpan="7" className="empty">
                                     No interviews scheduled.
                                 </td></tr>
                             )}
