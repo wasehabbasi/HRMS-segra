@@ -411,6 +411,48 @@ export default function ATS() {
                                                 uploadResume(c.id, e.target.files[0])
                                             }
                                         />
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    const response = await api.get(
+                                                        `/candidates/${c.id}/resume`,
+                                                        { responseType: 'blob' }
+                                                    );
+
+                                                    const blob = new Blob(
+                                                        [response.data],
+                                                        {
+                                                            type: response.headers['content-type'] || 'application/octet-stream'
+                                                        }
+                                                    );
+
+                                                    const url = window.URL.createObjectURL(blob);
+
+                                                    const link = document.createElement('a');
+                                                    link.href = url;
+
+                                                    const contentDisposition =
+                                                        response.headers['content-disposition'] || '';
+
+                                                    const match = contentDisposition.match(/filename="?([^"]+)"?/);
+
+                                                    link.download = match
+                                                        ? match[1]
+                                                        : `${c.first_name}-${c.last_name}-resume.pdf`;
+
+                                                    document.body.appendChild(link);
+                                                    link.click();
+                                                    link.remove();
+
+                                                    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+                                                } catch (error) {
+                                                    alert('Resume download failed.');
+                                                }
+                                            }}
+                                        >
+                                            Download Resume
+                                        </button>
                                     </td>
                                     <td>
                                         <button className="text-btn"
