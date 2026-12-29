@@ -19,6 +19,7 @@ export default function ATS() {
     const [interviews, setInterviews] = useState([]);
     const [jobs, setJobs] = useState([]);
     const [show, setShow] = useState(false);
+    const [editingCandidateId, setEditingCandidateId] = useState(null);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
 
@@ -81,6 +82,23 @@ export default function ATS() {
         }
     }
 
+    function editCandidate(candidate) {
+        setEditingCandidateId(candidate.id);
+
+        setCandidateForm({
+            first_name: candidate.first_name || '',
+            last_name: candidate.last_name || '',
+            email: candidate.email || '',
+            phone: candidate.phone || '',
+            skills: candidate.skills || '',
+            experience_years: candidate.experience_years || 0
+        });
+
+        setShow(true);
+        setError('');
+        setNotice('');
+    }
+
     useEffect(() => {
         loadData();
     }, []);
@@ -91,7 +109,11 @@ export default function ATS() {
         setNotice('');
 
         try {
-            await api.post('/candidates', candidateForm);
+            if (editingCandidateId) {
+                await api.put(`/candidates/${editingCandidateId}`, candidateForm);
+            } else {
+                await api.post('/candidates', candidateForm);
+            }
             setCandidateForm({
                 first_name: '',
                 last_name: '',
@@ -101,6 +123,7 @@ export default function ATS() {
                 experience_years: 0
             });
             setShow(false);
+            setEditingCandidateId(null);
             setNotice('Candidate added successfully.');
             await loadData();
         } catch (err) {
@@ -276,7 +299,9 @@ export default function ATS() {
                             })} />
                     </label>
 
-                    <button className="primary">Save candidate</button>
+                    <button className="primary">
+                        {editingCandidateId ? 'Update candidate' : 'Save candidate'}
+                    </button>
                 </form>
             )}
 
@@ -455,6 +480,13 @@ export default function ATS() {
                                         </button>
                                     </td>
                                     <td>
+                                        <button
+                                            type="button"
+                                            className="text-btn"
+                                            onClick={() => editCandidate(c)}
+                                        >
+                                            Edit
+                                        </button>
                                         <button className="text-btn"
                                             onClick={() => deleteCandidate(c.id)}>
                                             Delete
