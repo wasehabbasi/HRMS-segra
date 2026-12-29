@@ -19,12 +19,7 @@ export async function getApplications(req, res, next) {
         a.candidate_id,
         a.job_id,
         a.status,
-        a.source,
-        a.notes,
-        a.applied_at,
-        a.match_score,
-        a.match_reasons,
-        a.screening_status,
+        
         c.first_name,
         c.last_name,
         c.email,
