@@ -178,44 +178,44 @@ export async function updateScreeningDecision(req, res, next) {
     }
 }
 
-export async function updateScreeningDecision(req, res, next) {
-    try {
-        const { decision } = req.body;
+// export async function updateScreeningDecision(req, res, next) {
+//     try {
+//         const { decision } = req.body;
 
-        const decisions = ['SHORTLISTED', 'REVIEW', 'REJECTED'];
+//         const decisions = ['SHORTLISTED', 'REVIEW', 'REJECTED'];
 
-        if (!decisions.includes(decision)) {
-            return res.status(400).json({
-                message: 'Invalid screening decision.'
-            });
-        }
+//         if (!decisions.includes(decision)) {
+//             return res.status(400).json({
+//                 message: 'Invalid screening decision.'
+//             });
+//         }
 
-        const applicationStatus =
-            decision === 'SHORTLISTED' ? 'SHORTLISTED' :
-            decision === 'REJECTED' ? 'REJECTED' :
-            'SCREENING';
+//         const applicationStatus =
+//             decision === 'SHORTLISTED' ? 'SHORTLISTED' :
+//             decision === 'REJECTED' ? 'REJECTED' :
+//             'SCREENING';
 
-        const [result] = await pool.query(
-            `UPDATE applications
-             SET status = ?, screening_status = ?
-             WHERE id = ?`,
-            [applicationStatus, decision, req.params.id]
-        );
+//         const [result] = await pool.query(
+//             `UPDATE applications
+//              SET status = ?, screening_status = ?
+//              WHERE id = ?`,
+//             [applicationStatus, decision, req.params.id]
+//         );
 
-        if (!result.affectedRows) {
-            return res.status(404).json({
-                message: 'Application not found.'
-            });
-        }
+//         if (!result.affectedRows) {
+//             return res.status(404).json({
+//                 message: 'Application not found.'
+//             });
+//         }
 
-        res.json({
-            message: 'Screening decision saved successfully.'
-        });
+//         res.json({
+//             message: 'Screening decision saved successfully.'
+//         });
 
-    } catch (error) {
-        next(error);
-    }
-}
+//     } catch (error) {
+//         next(error);
+//     }
+// }
 
 export async function deleteApplication(req, res, next) {
     try {
