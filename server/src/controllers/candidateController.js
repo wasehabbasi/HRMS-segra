@@ -215,3 +215,60 @@ export async function downloadCandidateResume(req, res, next) {
     next(error);
   }
 }
+
+export async function getCandidateProfile(req, res, next) {
+    try {
+        const { id } = req.params;
+
+        const [candidates] = await pool.query(
+            `SELECT
+                id,
+                first_name,
+                last_name,
+                email,
+                phone,
+                skills,
+                experience_years,
+                education,
+                resume_path,
+                resume_text,
+                created_at
+             FROM candidates
+             WHERE id = ?`,
+            [id]
+        );
+
+        if (!candidates.length) {
+            return res.status(404).json({
+                message: 'Candidate not found.'
+            });
+        }
+
+        const [applications] = await pool.query(
+            `SELECT
+                a.id,
+                a.job_id,
+                a.status,
+                a.source,
+                a.notes,
+                a.applied_at,
+                a.match_score,
+                a.match_reasons,
+                a.screening_status,
+                j.title AS job_title
+             FROM applications a
+             LEFT JOIN jobs j ON j.id = a.job_id
+             WHERE a.candidate_id = ?
+             ORDER BY a.applied_at DESC`,
+            [id]
+        );
+
+        res.json({
+            candidate: candidates[0],
+            applications
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}

@@ -2,6 +2,7 @@
 import express from 'express';
 import {
   getCandidates,
+  getCandidateProfile,
   createCandidate,
   updateCandidate,
   deleteCandidate,
@@ -23,6 +24,11 @@ router.get(
 );
 
 router.get('/', getCandidates);
+router.get(
+    '/:id/profile',
+    authorize('ADMIN', 'HR', 'RECRUITER'),
+    getCandidateProfile
+);
 router.post('/', authorize('ADMIN', 'HR', 'RECRUITER'), createCandidate);
 router.put('/:id', authorize('ADMIN', 'HR', 'RECRUITER'), updateCandidate);
 router.delete('/:id', authorize('ADMIN', 'HR'), deleteCandidate);
@@ -39,7 +45,3 @@ router.get(
   authorize('ADMIN', 'HR', 'RECRUITER'),
   downloadCandidateResume
 );
-
-
-
-export default router;
