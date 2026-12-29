@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
 import employeeRoutes from './routes/employeeRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
+import candidateRoutes from './routes/candidateRoutes.js';
 
 const app = express();
 app.use(helmet());
@@ -15,9 +16,9 @@ app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'HRMS AT
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/jobs', jobRoutes);
+app.use('/api/candidates', candidateRoutes);
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ message: 'Internal server error.' });
 });
 export default app;
- 
