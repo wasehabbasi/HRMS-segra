@@ -4,7 +4,8 @@ import {
   getCandidates,
   createCandidate,
   updateCandidate,
-  deleteCandidate
+  deleteCandidate,
+  downloadCandidateResume
 } from '../controllers/candidateController.js';
 
 import { authenticate, authorize } from '../middleware/auth.js';
@@ -14,6 +15,12 @@ import { uploadCandidateResume } from '../controllers/candidateController.js';
 const router = express.Router();
 
 router.use(authenticate);
+
+router.get(
+  '/:id/resume',
+  authorize('ADMIN', 'HR', 'RECRUITER'),
+  downloadCandidateResume
+);
 
 router.get('/', getCandidates);
 router.post('/', authorize('ADMIN', 'HR', 'RECRUITER'), createCandidate);
@@ -26,5 +33,7 @@ router.post(
   upload.single('resume'),
   uploadCandidateResume
 );
+
+
 
 export default router;

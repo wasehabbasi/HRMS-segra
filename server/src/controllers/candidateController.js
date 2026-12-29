@@ -169,3 +169,49 @@ export async function uploadCandidateResume(req, res, next) {
     next(error);
   }
 }
+
+export async function downloadCandidateResume(req, res, next) {
+  try {
+    const [rows] = await pool.query(
+      'SELECT resume_path FROM candidates WHERE id = ?',
+      [req.params.id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({
+        message: 'Candidate not found.'
+      });
+    }
+
+    if (!rows[0].resume_path) {
+      return res.status(404).json({
+        message: 'No resume uploaded for this candidate.'
+      });
+    }
+
+    const resumePath = path.resolve(
+      process.cwd(),
+      rows[0].resume_path
+    );
+
+    const uploadDirectory = path.resolve('uploads/resumes');
+
+    if (!resumePath.startsWith(uploadDirectory + path.sep)) {
+      return res.status(400).json({
+        message: 'Invalid resume path.'
+      });
+    }
+
+    await fs.access(resumePath);
+
+    res.download(resumePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return res.status(404).json({
+        message: 'Resume file not found.'
+      });
+    }
+
+    next(error);
+  }
+}

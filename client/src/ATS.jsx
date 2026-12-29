@@ -12,26 +12,6 @@ const stages = [
     'HIRED'
 ];
 
-async function uploadResume(candidateId, file) {
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('resume', file);
-
-    try {
-        await api.post(`/candidates/${candidateId}/resume`, formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data'
-            }
-        });
-
-        alert('Resume uploaded successfully!');
-        fetchData();
-    } catch (error) {
-        alert(error.response?.data?.message || 'Resume upload failed.');
-    }
-}
-
 export default function ATS() {
     const [tab, setTab] = useState('candidates');
     const [candidates, setCandidates] = useState([]);
@@ -82,6 +62,22 @@ export default function ATS() {
             setJobs(j.data);
         } catch (err) {
             setError(err.response?.data?.message || 'Unable to load ATS data.');
+        }
+    }
+
+    async function uploadResume(candidateId, file) {
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('resume', file);
+
+        try {
+            await api.post(`/candidates/${candidateId}/resume`, formData);
+
+            alert('Resume uploaded successfully!');
+            await loadData();
+        } catch (error) {
+            alert(error.response?.data?.message || 'Resume upload failed.');
         }
     }
 
@@ -412,7 +408,7 @@ export default function ATS() {
                                             type="file"
                                             accept=".pdf,.doc,.docx"
                                             onChange={(e) =>
-                                                uploadResume(candidate.id, e.target.files[0])
+                                                uploadResume(c.id, e.target.files[0])
                                             }
                                         />
                                     </td>
