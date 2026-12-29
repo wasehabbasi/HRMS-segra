@@ -2,18 +2,18 @@
 import pool from '../config/db.js';
 
 const allowedStatuses = [
-  'APPLIED',
-  'SCREENING',
-  'SHORTLISTED',
-  'INTERVIEW',
-  'SELECTED',
-  'REJECTED',
-  'HIRED'
+    'APPLIED',
+    'SCREENING',
+    'SHORTLISTED',
+    'INTERVIEW',
+    'SELECTED',
+    'REJECTED',
+    'HIRED'
 ];
 
 export async function getApplications(req, res, next) {
-  try {
-    const [rows] = await pool.query(`
+    try {
+        const [rows] = await pool.query(`
       SELECT
         a.id,
         a.candidate_id,
@@ -22,6 +22,9 @@ export async function getApplications(req, res, next) {
         a.source,
         a.notes,
         a.applied_at,
+        a.match_score,
+        a.match_reasons,
+        a.screening_status,
         c.first_name,
         c.last_name,
         c.email,
@@ -32,109 +35,109 @@ export async function getApplications(req, res, next) {
       ORDER BY a.applied_at DESC
     `);
 
-    res.json(rows);
-  } catch (error) {
-    next(error);
-  }
+        res.json(rows);
+    } catch (error) {
+        next(error);
+    }
 }
 
 export async function createApplication(req, res, next) {
-  try {
-    const { candidate_id, job_id, source, notes } = req.body;
+    try {
+        const { candidate_id, job_id, source, notes } = req.body;
 
-    if (!candidate_id || !job_id) {
-      return res.status(400).json({
-        message: 'Candidate and job are required.'
-      });
-    }
+        if (!candidate_id || !job_id) {
+            return res.status(400).json({
+                message: 'Candidate and job are required.'
+            });
+        }
 
-    const [jobs] = await pool.query(
-      'SELECT id, status FROM jobs WHERE id = ?',
-      [job_id]
-    );
+        const [jobs] = await pool.query(
+            'SELECT id, status FROM jobs WHERE id = ?',
+            [job_id]
+        );
 
-    if (!jobs.length) {
-      return res.status(404).json({ message: 'Job not found.' });
-    }
+        if (!jobs.length) {
+            return res.status(404).json({ message: 'Job not found.' });
+        }
 
-    if (jobs[0].status !== 'OPEN') {
-      return res.status(400).json({
-        message: 'Applications can only be created for open jobs.'
-      });
-    }
+        if (jobs[0].status !== 'OPEN') {
+            return res.status(400).json({
+                message: 'Applications can only be created for open jobs.'
+            });
+        }
 
-    const [candidates] = await pool.query(
-      'SELECT id FROM candidates WHERE id = ?',
-      [candidate_id]
-    );
+        const [candidates] = await pool.query(
+            'SELECT id FROM candidates WHERE id = ?',
+            [candidate_id]
+        );
 
-    if (!candidates.length) {
-      return res.status(404).json({ message: 'Candidate not found.' });
-    }
+        if (!candidates.length) {
+            return res.status(404).json({ message: 'Candidate not found.' });
+        }
 
-    const [result] = await pool.query(
-      `INSERT INTO applications
+        const [result] = await pool.query(
+            `INSERT INTO applications
        (candidate_id, job_id, source, notes)
        VALUES (?, ?, ?, ?)`,
-      [candidate_id, job_id, source || null, notes || null]
-    );
+            [candidate_id, job_id, source || null, notes || null]
+        );
 
-    res.status(201).json({
-      message: 'Application created successfully.',
-      id: result.insertId
-    });
-  } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({
-        message: 'This candidate has already applied for this job.'
-      });
+        res.status(201).json({
+            message: 'Application created successfully.',
+            id: result.insertId
+        });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                message: 'This candidate has already applied for this job.'
+            });
+        }
+        next(error);
     }
-    next(error);
-  }
 }
 
 export async function updateApplicationStatus(req, res, next) {
-  try {
-    const { status } = req.body;
+    try {
+        const { status } = req.body;
 
-    if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({
-        message: 'Invalid application status.'
-      });
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                message: 'Invalid application status.'
+            });
+        }
+
+        const [result] = await pool.query(
+            'UPDATE applications SET status = ? WHERE id = ?',
+            [status, req.params.id]
+        );
+
+        if (!result.affectedRows) {
+            return res.status(404).json({
+                message: 'Application not found.'
+            });
+        }
+
+        res.json({ message: 'Application status updated successfully.' });
+    } catch (error) {
+        next(error);
     }
-
-    const [result] = await pool.query(
-      'UPDATE applications SET status = ? WHERE id = ?',
-      [status, req.params.id]
-    );
-
-    if (!result.affectedRows) {
-      return res.status(404).json({
-        message: 'Application not found.'
-      });
-    }
-
-    res.json({ message: 'Application status updated successfully.' });
-  } catch (error) {
-    next(error);
-  }
 }
 
 export async function deleteApplication(req, res, next) {
-  try {
-    const [result] = await pool.query(
-      'DELETE FROM applications WHERE id = ?',
-      [req.params.id]
-    );
+    try {
+        const [result] = await pool.query(
+            'DELETE FROM applications WHERE id = ?',
+            [req.params.id]
+        );
 
-    if (!result.affectedRows) {
-      return res.status(404).json({
-        message: 'Application not found.'
-      });
+        if (!result.affectedRows) {
+            return res.status(404).json({
+                message: 'Application not found.'
+            });
+        }
+
+        res.json({ message: 'Application deleted successfully.' });
+    } catch (error) {
+        next(error);
     }
-
-    res.json({ message: 'Application deleted successfully.' });
-  } catch (error) {
-    next(error);
-  }
 }
