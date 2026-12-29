@@ -326,6 +326,16 @@ export default function ATS() {
                 </button>
 
                 <button
+                    className={tab === 'screening' ? 'active' : ''}
+                    onClick={() => {
+                        setTab('screening');
+                        setShow(false);
+                    }}
+                >
+                    Screening ({applications.filter(a => a.status === 'SCREENING').length})
+                </button>
+
+                <button
                     className={tab === 'interviews' ? 'active' : ''}
                     onClick={() => { setTab('interviews'); setShow(false); }}
                 >
@@ -717,6 +727,57 @@ export default function ATS() {
                                 <tr><td colSpan="4" className="empty">
                                     No applications found.
                                 </td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {!show && tab === 'screening' && (
+                <div className="table-wrap">
+                    <h3>Candidate Screening</h3>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Job</th>
+                                <th>Match Score</th>
+                                <th>Match Reasons</th>
+                                <th>Review Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {applications
+                                .filter(a => a.status === 'SCREENING')
+                                .map(a => (
+                                    <tr key={a.id}>
+                                        <td>
+                                            <b>{a.first_name} {a.last_name}</b>
+                                            <small>{a.email}</small>
+                                        </td>
+
+                                        <td>{a.job_title}</td>
+
+                                        <td>
+                                            {a.match_score != null
+                                                ? `${Number(a.match_score).toFixed(1)}%`
+                                                : 'Not calculated'}
+                                        </td>
+
+                                        <td>{a.match_reasons || 'No reasons available'}</td>
+
+                                        <td>{a.screening_status || 'PENDING'}</td>
+                                    </tr>
+                                ))}
+
+                            {!applications.some(a => a.status === 'SCREENING') && (
+                                <tr>
+                                    <td colSpan="5" className="empty">
+                                        No candidates pending screening.
+                                    </td>
+                                </tr>
                             )}
                         </tbody>
                     </table>

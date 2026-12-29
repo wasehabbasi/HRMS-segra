@@ -4,6 +4,7 @@ import {
   getApplications,
   createApplication,
   updateApplicationStatus,
+  updateScreeningDecision,
   deleteApplication
 } from '../controllers/applicationController.js';
 
@@ -17,5 +18,11 @@ router.get('/', getApplications);
 router.post('/', authorize('ADMIN', 'HR', 'RECRUITER'), createApplication);
 router.patch('/:id/status', authorize('ADMIN', 'HR', 'RECRUITER'), updateApplicationStatus);
 router.delete('/:id', authorize('ADMIN', 'HR'), deleteApplication);
+
+router.patch(
+    '/:id/screening',
+    authorize('ADMIN', 'HR', 'RECRUITER'),
+    updateScreeningDecision
+);
 
 export default router;

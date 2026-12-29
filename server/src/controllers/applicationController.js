@@ -123,6 +123,61 @@ export async function updateApplicationStatus(req, res, next) {
     }
 }
 
+export async function updateScreeningDecision(req, res, next) {
+    try {
+        const { decision } = req.body;
+
+        const allowedDecisions = [
+            'SHORTLISTED',
+            'REVIEW',
+            'REJECTED'
+        ];
+
+        if (!allowedDecisions.includes(decision)) {
+            return res.status(400).json({
+                message: 'Invalid screening decision.'
+            });
+        }
+
+        let applicationStatus = 'SCREENING';
+        let screeningStatus = 'REVIEW';
+
+        if (decision === 'SHORTLISTED') {
+            applicationStatus = 'SHORTLISTED';
+            screeningStatus = 'SHORTLISTED';
+        }
+
+        if (decision === 'REJECTED') {
+            applicationStatus = 'REJECTED';
+            screeningStatus = 'REJECTED';
+        }
+
+        const [result] = await pool.query(
+            `UPDATE applications
+             SET status = ?, screening_status = ?
+             WHERE id = ?`,
+            [
+                applicationStatus,
+                screeningStatus,
+                req.params.id
+            ]
+        );
+
+        if (!result.affectedRows) {
+            return res.status(404).json({
+                message: 'Application not found.'
+            });
+        }
+
+        res.json({
+            message: 'Screening decision saved successfully.'
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
+
 export async function deleteApplication(req, res, next) {
     try {
         const [result] = await pool.query(
