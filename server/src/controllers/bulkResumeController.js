@@ -1,10 +1,12 @@
 
 import pool from '../config/db.js';
-// import pdf from 'pdf-parse';
 import mammoth from 'mammoth';
 import path from 'path';
 import fs from 'fs/promises';
-// import pdf from 'pdf-parse';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const pdf = require('pdf-parse');
 
 function extractEmail(text) {
     return text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null;
