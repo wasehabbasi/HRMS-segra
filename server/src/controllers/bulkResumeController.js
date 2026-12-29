@@ -211,13 +211,12 @@ export async function bulkUploadResumes(req, res, next) {
                     selectedJob.screening_threshold || 70
                 );
 
-                const applicationStatus =
-                    matchScore >= threshold ? 'INTERVIEW' : 'SCREENING';
+                const applicationStatus = 'SCREENING';
 
                 await pool.query(
                     `INSERT INTO applications
-   (candidate_id, job_id, status, source, notes, match_score, match_reasons)
-   VALUES (?, ?, ?, ?, ?, ?, ?)`,
+   (candidate_id, job_id, status, source, notes, match_score, match_reasons, screening_status)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                     [
                         insert.insertId,
                         jobId,
@@ -225,7 +224,8 @@ export async function bulkUploadResumes(req, res, next) {
                         'BULK_UPLOAD',
                         'Automatically screened against ' + selectedJob.title,
                         matchScore,
-                        `Matched skills: ${skills || 'Not detected'}; Experience: ${experience} years`
+                        `Matched skills: ${skills || 'Not detected'}; Experience: ${experience} years`,
+                        'PENDING'
                     ]
                 );
 

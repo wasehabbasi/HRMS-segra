@@ -331,10 +331,105 @@ export default function ATS() {
                 >
                     Interviews ({interviews.length})
                 </button>
+                <button
+                    className={tab === 'bulk' ? 'active' : ''}
+                    onClick={() => {
+                        setTab('bulk');
+                        setShow(false);
+                    }}
+                >
+                    Bulk Resume Upload
+                </button>
             </div>
 
             {error && <p className="error">{error}</p>}
             {notice && <p className="success-message">{notice}</p>}
+
+            {tab === 'bulk' && (
+                <div className="employee-form">
+                    <h3>Bulk Resume Upload</h3>
+
+                    <form onSubmit={uploadBulkResumes}>
+                        <label>
+                            Select Job
+
+                            <select
+                                required
+                                value={bulkJobId}
+                                onChange={e => setBulkJobId(e.target.value)}
+                            >
+                                <option value="">Select an open job</option>
+
+                                {openJobs.map(job => (
+                                    <option key={job.id} value={job.id}>
+                                        {job.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label>
+                            Select Resumes (PDF / DOCX)
+
+                            <input
+                                type="file"
+                                accept=".pdf,.docx"
+                                multiple
+                                required
+                                onChange={e => setBulkResumes(
+                                    Array.from(e.target.files || [])
+                                )}
+                            />
+                        </label>
+
+                        <p className="muted">
+                            Selected files: {bulkResumes.length}
+                        </p>
+
+                        <button
+                            className="primary"
+                            type="submit"
+                            disabled={bulkLoading}
+                        >
+                            {bulkLoading ? 'Processing...' : 'Upload Resumes'}
+                        </button>
+                    </form>
+                </div>
+            )}
+
+            {bulkResults && (
+                <div className="table-wrap">
+                    <h3>Upload Results</h3>
+
+                    <p>Total: {bulkResults.total}</p>
+                    <p>Imported: {bulkResults.imported}</p>
+                    <p>Skipped: {bulkResults.skipped}</p>
+
+                    {bulkResults.candidates?.length > 0 && (
+                        <>
+                            <h4>Imported Candidates</h4>
+
+                            {bulkResults.candidates.map(candidate => (
+                                <p key={candidate.id}>
+                                    {candidate.name} — {candidate.email}
+                                </p>
+                            ))}
+                        </>
+                    )}
+
+                    {bulkResults.errors?.length > 0 && (
+                        <>
+                            <h4>Errors</h4>
+
+                            {bulkResults.errors.map((item, index) => (
+                                <p key={index} className="error">
+                                    {item.file}: {item.reason}
+                                </p>
+                            ))}
+                        </>
+                    )}
+                </div>
+            )}
 
             {show && tab === 'candidates' && (
                 <form className="employee-form" onSubmit={saveCandidate}>
