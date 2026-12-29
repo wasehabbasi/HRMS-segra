@@ -745,3 +745,42 @@ td small {
     padding: 9px 12px;
     border-radius: 6px
 }
+
+
+
+.ats-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e9edf3;
+  margin-bottom: 18px;
+  overflow-x: auto;
+}
+
+.ats-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 12px 15px;
+  color: #718096;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ats-tabs button.active {
+  color: #d74450;
+  border-bottom: 2px solid #e34b55;
+}
+
+.stage-select {
+  padding: 7px 9px;
+  border: 1px solid #dfe4ec;
+  border-radius: 6px;
+  background: white;
+  font: 11px 'DM Sans', sans-serif;
+  color: #273244;
+}
+
+.stage-select:focus {
+  outline: none;
+  border-color: #e34b55;
+}

@@ -1,6 +1,9 @@
 
 import pool from '../config/db.js';
 
+import path from 'path';
+import fs from 'fs/promises';
+
 export async function getCandidates(req, res, next) {
   try {
     const [rows] = await pool.query(`
@@ -115,6 +118,54 @@ export async function deleteCandidate(req, res, next) {
         message: 'Candidate has applications and cannot be deleted.'
       });
     }
+    next(error);
+  }
+}
+
+export async function uploadCandidateResume(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({
+        message: 'Please select a resume file.'
+      });
+    }
+
+    const [result] = await pool.query(
+      'SELECT resume_path FROM candidates WHERE id = ?',
+      [id]
+    );
+
+    if (!result.length) {
+      await fs.unlink(req.file.path);
+      return res.status(404).json({
+        message: 'Candidate not found.'
+      });
+    }
+
+    const oldResume = result[0].resume_path;
+
+    const resumePath = path.relative(
+      process.cwd(),
+      req.file.path
+    ).replace(/\\/g, '/');
+
+    await pool.query(
+      'UPDATE candidates SET resume_path = ? WHERE id = ?',
+      [resumePath, id]
+    );
+
+    if (oldResume) {
+      const oldPath = path.resolve(process.cwd(), oldResume);
+      await fs.unlink(oldPath).catch(() => {});
+    }
+
+    res.json({
+      message: 'Resume uploaded successfully.',
+      resume_path: resumePath
+    });
+  } catch (error) {
     next(error);
   }
 }

@@ -24,6 +24,8 @@ import {
   X
 } from "lucide-react";
 
+import ATS from './ATS';
+
 import api from "./api";
 
 const nav = [
@@ -65,7 +67,9 @@ function App() {
         /><Stat title="Pending leave" value="—" note="Awaiting review" icon={CalendarDays} /><Stat title="Attendance today" value="—" note="Live attendance" icon={Clock3} /></div>
         <div className="panel-grid"><section className="panel"><div className="panel-head"><div><h2>Recent employees</h2><p className="muted">Your latest team members</p></div><button className="text-btn" onClick={() => navigate('/employees')}>View all <ArrowUpRight size={15} /></button></div><div className="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>DEPARTMENT</th><th>ROLE</th><th>STATUS</th></tr></thead><tbody>{employees.slice(0, 5).map(e => <tr key={e.id}><td><b>{e.first_name} {e.last_name}</b><small>{e.employee_code}</small></td><td>{e.department || '—'}</td><td>{e.job_title || '—'}</td><td><span className={`status ${e.status?.toLowerCase()}`}>{e.status}</span></td></tr>)}{!employees.length && <tr><td colSpan="4" className="empty">{loading ? 'Loading employees…' : 'No employees yet. Add your first team member.'}</td></tr>}</tbody></table></div></section>
           <section className="panel quick-panel"><div className="panel-head"><div><h2>Quick actions</h2><p className="muted">Common HR tasks</p></div></div><button onClick={() => navigate('/employees')}><span className="quick-icon"><Users size={18} /></span><span><b>Manage employees</b><small>Add or update employee records</small></span><ArrowUpRight size={16} /></button><button onClick={() => navigate('/ats')}><span className="quick-icon purple"><UserRoundSearch size={18} /></span><span><b>Review candidates</b><small>Move applicants through ATS</small></span><ArrowUpRight size={16} /></button><button onClick={() => navigate('/leaves')}><span className="quick-icon orange"><CalendarDays size={18} /></span><span><b>Review leave requests</b><small>Approve or decline requests</small></span><ArrowUpRight size={16} /></button></section></div>
-        <Routes><Route path="/employees" element={<Employees employees={employees} refresh={() => api.get('/employees').then(r => setEmployees(r.data))} />} /><Route path="/ats" element={<Coming title="Applicant Tracking System" desc="Manage jobs, candidates, applications and recruitment stages." />} /><Route path="/attendance" element={<Coming title="Attendance management" desc="Employee check-in, check-out and daily attendance records." />} /><Route path="/leaves" element={<Coming title="Leave management" desc="Review leave requests and manage employee time off." />} /><Route path="/jobs" element={<Jobs />} /></Routes>
+        <Routes>
+          <Route path="/employees" element={<Employees employees={employees} refresh={() => api.get('/employees').then(r => setEmployees(r.data))} />} /><Route path="/ats" element={<ATS />} /><Route path="/attendance" element={<Coming title="Attendance management" desc="Employee check-in, check-out and daily attendance records." />} /><Route path="/leaves" element={<Coming title="Leave management" desc="Review leave requests and manage employee time off." />} /><Route path="/jobs" element={<Jobs />} /></Routes>
+          
       </section></main></div>
 }
 function Stat({ title, value, note, icon: Icon }) { return <article className="stat-card"><div className="stat-top"><span>{title}</span><span className="stat-icon"><Icon size={18} /></span></div><strong>{value}</strong><small>{note}</small></article> }
