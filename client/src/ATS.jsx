@@ -226,6 +226,32 @@ export default function ATS() {
         }
     }
 
+    async function updateScreeningDecision(id, decision) {
+        const messages = {
+            SHORTLISTED: 'Are you sure you want to shortlist this candidate?',
+            REVIEW: 'Move this candidate for further review?',
+            REJECTED: 'Are you sure you want to reject this candidate?'
+        };
+
+        if (!window.confirm(messages[decision])) return;
+
+        try {
+            await api.patch(`/applications/${id}/screening`, {
+                decision
+            });
+
+            setNotice('Screening decision saved successfully.');
+            setError('');
+            await loadData();
+
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                'Unable to save screening decision.'
+            );
+        }
+    }
+
     async function saveInterview(e) {
         e.preventDefault();
         setError('');
@@ -745,6 +771,7 @@ export default function ATS() {
                                 <th>Match Score</th>
                                 <th>Match Reasons</th>
                                 <th>Review Status</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
 
@@ -769,12 +796,36 @@ export default function ATS() {
                                         <td>{a.match_reasons || 'No reasons available'}</td>
 
                                         <td>{a.screening_status || 'PENDING'}</td>
+
+                                        <td>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateScreeningDecision(a.id, 'SHORTLISTED')}
+                                            >
+                                                Shortlist
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => updateScreeningDecision(a.id, 'REVIEW')}
+                                            >
+                                                Further Review
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="text-btn"
+                                                onClick={() => updateScreeningDecision(a.id, 'REJECTED')}
+                                            >
+                                                Reject
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
 
                             {!applications.some(a => a.status === 'SCREENING') && (
                                 <tr>
-                                    <td colSpan="5" className="empty">
+                                    <td colSpan="6" className="empty">
                                         No candidates pending screening.
                                     </td>
                                 </tr>
