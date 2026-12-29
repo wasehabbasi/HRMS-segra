@@ -6,7 +6,10 @@ const allowedStatuses = ['DRAFT', 'OPEN', 'CLOSED'];
 export async function listJobs(_req, res, next) {
   try {
     const [rows] = await pool.execute(`
-      SELECT j.id, j.title, j.location, j.employment_type, j.description,
+      SELECT j.id, j.title, j.location, j.employment_type, j.description,j.required_skills,
+              j.min_experience_years,
+              j.education_requirement,
+              j.screening_threshold,
              j.status, j.created_at, j.department_id,
              d.name AS department,
              u.name AS created_by_name,
@@ -22,7 +25,18 @@ export async function listJobs(_req, res, next) {
 
 export async function createJob(req, res, next) {
   try {
-    const { title, department_id, location, employment_type = 'FULL_TIME', description, status = 'DRAFT' } = req.body;
+    const {
+      title,
+      department_id,
+      location,
+      employment_type = 'FULL_TIME',
+      description,
+      status = 'DRAFT',
+      required_skills,
+      min_experience_years = 0,
+      education_requirement,
+      screening_threshold = 70
+    } = req.body;
     if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({ message: 'Job title and description are required.' });
     }
@@ -30,9 +44,24 @@ export async function createJob(req, res, next) {
       return res.status(400).json({ message: 'Invalid employment type or job status.' });
     }
     const [result] = await pool.execute(
-      `INSERT INTO jobs (title, department_id, location, employment_type, description, status, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [title.trim(), department_id || null, location?.trim() || null, employment_type, description.trim(), status, req.user.id]
+      `INSERT INTO jobs
+   (title, department_id, location, employment_type, description,
+    status, created_by, required_skills, min_experience_years,
+    education_requirement, screening_threshold)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        title.trim(),
+        department_id || null,
+        location?.trim() || null,
+        employment_type,
+        description.trim(),
+        status,
+        req.user.id,
+        required_skills || null,
+        Number(min_experience_years),
+        education_requirement || null,
+        Number(screening_threshold)
+      ]
     );
     res.status(201).json({ id: result.insertId, message: 'Job created successfully.' });
   } catch (error) { next(error); }
@@ -70,4 +99,3 @@ export async function listDepartments(_req, res, next) {
     res.json(rows);
   } catch (error) { next(error); }
 }
- 
