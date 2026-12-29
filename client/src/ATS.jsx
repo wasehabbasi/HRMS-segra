@@ -17,6 +17,19 @@ export default function ATS() {
     const [candidates, setCandidates] = useState([]);
     const [applications, setApplications] = useState([]);
     const [interviews, setInterviews] = useState([]);
+    const [offers, setOffers] = useState([]);
+    const [selectedCandidate, setSelectedCandidate] = useState(null);
+    const [profileLoading, setProfileLoading] = useState(false);
+
+    const [offerForm, setOfferForm] = useState({
+        application_id: '',
+        job_title: '',
+        salary: '',
+        joining_date: '',
+        offer_date: '',
+        expiry_date: '',
+        notes: ''
+    });
     const [jobs, setJobs] = useState([]);
     const [show, setShow] = useState(false);
     const [editingCandidateId, setEditingCandidateId] = useState(null);
@@ -51,21 +64,37 @@ export default function ATS() {
     const [bulkResumes, setBulkResumes] = useState([]);
     const [bulkResults, setBulkResults] = useState(null);
     const [bulkLoading, setBulkLoading] = useState(false);
+    const [hiringRequests, setHiringRequests] = useState([]);
+    const [departments, setDepartments] = useState([]);
+
+    const [hiringForm, setHiringForm] = useState({
+        department_id: '',
+        job_title: '',
+        employment_type: 'FULL_TIME',
+        positions: 1,
+        experience_required: '',
+        education_required: '',
+        required_skills: '',
+        job_description: '',
+        justification: ''
+    });
 
     async function loadData() {
         setError('');
         try {
-            const [c, a, i, j] = await Promise.all([
+            const [c, a, i, j, o] = await Promise.all([
                 api.get('/candidates'),
                 api.get('/applications'),
                 api.get('/interviews'),
-                api.get('/jobs')
+                api.get('/jobs'),
+                api.get('/offers')
             ]);
 
             setCandidates(c.data);
             setApplications(a.data);
             setInterviews(i.data);
             setJobs(j.data);
+            setOffers(o.data);
         } catch (err) {
             setError(err.response?.data?.message || 'Unable to load ATS data.');
         }
@@ -131,6 +160,25 @@ export default function ATS() {
             );
         } finally {
             setBulkLoading(false);
+        }
+    }
+
+    async function viewCandidateProfile(id) {
+        setProfileLoading(true);
+        setError('');
+        setNotice('');
+
+        try {
+            const response = await api.get(`/candidates/${id}/profile`);
+            setSelectedCandidate(response.data);
+            setShow(false);
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                'Unable to load candidate profile.'
+            );
+        } finally {
+            setProfileLoading(false);
         }
     }
 
@@ -274,6 +322,53 @@ export default function ATS() {
         }
     }
 
+    async function saveOffer(e) {
+        e.preventDefault();
+
+        try {
+            await api.post('/offers', offerForm);
+
+            setOfferForm({
+                application_id: '',
+                job_title: '',
+                salary: '',
+                joining_date: '',
+                offer_date: '',
+                expiry_date: '',
+                notes: ''
+            });
+
+            setShow(false);
+            setNotice('Offer created successfully.');
+            setError('');
+            await loadData();
+        } catch (err) {
+            setError(err.response?.data?.message || 'Unable to create offer.');
+        }
+    }
+
+    async function changeOfferStatus(id, status) {
+        try {
+            await api.patch(`/offers/${id}`, { status });
+            setNotice('Offer status updated.');
+            await loadData();
+        } catch (err) {
+            setError(err.response?.data?.message || 'Unable to update offer.');
+        }
+    }
+
+    async function deleteOffer(id) {
+        if (!window.confirm('Are you sure you want to delete this offer?')) return;
+
+        try {
+            await api.delete(`/offers/${id}`);
+            setNotice('Offer deleted.');
+            await loadData();
+        } catch (err) {
+            setError(err.response?.data?.message || 'Unable to delete offer.');
+        }
+    }
+
     async function updateInterviewResult(id, result, feedback) {
         try {
             await api.put(`/interviews/${id}`, { result, feedback });
@@ -328,11 +423,11 @@ export default function ATS() {
                 </div>
 
                 <button className="primary" onClick={() => setShow(!show)}>
-                    {show ? 'Cancel' : tab === 'candidates'
-                        ? '+ Add candidate'
-                        : tab === 'applications'
-                            ? '+ New application'
-                            : '+ Schedule interview'}
+                    {show ? 'Cancel' :
+                        tab === 'candidates' ? '+ Add candidate' :
+                            tab === 'applications' ? '+ New application' :
+                                tab === 'interviews' ? '+ Schedule interview' :
+                                    tab === 'offers' ? '+ Create offer' : 'Action'}
                 </button>
             </div>
 
@@ -366,6 +461,15 @@ export default function ATS() {
                     onClick={() => { setTab('interviews'); setShow(false); }}
                 >
                     Interviews ({interviews.length})
+                </button>
+                <button
+                    className={tab === 'offers' ? 'active' : ''}
+                    onClick={() => {
+                        setTab('offers');
+                        setShow(false);
+                    }}
+                >
+                    Offers ({offers.length})
                 </button>
                 <button
                     className={tab === 'bulk' ? 'active' : ''}
@@ -519,6 +623,77 @@ export default function ATS() {
                 </form>
             )}
 
+            {selectedCandidate && tab === 'candidates' && (
+                <div className="employee-form">
+                    <button
+                        type="button"
+                        onClick={() => setSelectedCandidate(null)}
+                    >
+                        Back to Candidates
+                    </button>
+
+                    <h3>Candidate Profile</h3>
+
+                    <h4>Personal Information</h4>
+
+                    <p>
+                        <b>Name:</b>{' '}
+                        {selectedCandidate.candidate.first_name}{' '}
+                        {selectedCandidate.candidate.last_name}
+                    </p>
+
+                    <p><b>Email:</b> {selectedCandidate.candidate.email}</p>
+                    <p><b>Phone:</b> {selectedCandidate.candidate.phone || '—'}</p>
+                    <p><b>Education:</b> {selectedCandidate.candidate.education || '—'}</p>
+                    <p><b>Experience:</b> {selectedCandidate.candidate.experience_years || 0} years</p>
+                    <p><b>Skills:</b> {selectedCandidate.candidate.skills || '—'}</p>
+
+                    <h4>Application History</h4>
+
+                    <div className="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Job</th>
+                                    <th>Applied Date</th>
+                                    <th>Status</th>
+                                    <th>Match Score</th>
+                                    <th>Screening Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {selectedCandidate.applications.map(app => (
+                                    <tr key={app.id}>
+                                        <td>{app.job_title || '—'}</td>
+                                        <td>
+                                            {app.applied_at
+                                                ? new Date(app.applied_at).toLocaleDateString()
+                                                : '—'}
+                                        </td>
+                                        <td>{app.status}</td>
+                                        <td>
+                                            {app.match_score != null
+                                                ? `${Number(app.match_score).toFixed(1)}%`
+                                                : '—'}
+                                        </td>
+                                        <td>{app.screening_status || '—'}</td>
+                                    </tr>
+                                ))}
+
+                                {selectedCandidate.applications.length === 0 && (
+                                    <tr>
+                                        <td colSpan="5">No applications found.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
+            {profileLoading && <p>Loading candidate profile...</p>}
+
             {show && tab === 'applications' && (
                 <form className="employee-form" onSubmit={saveApplication}>
                     <label>Candidate
@@ -620,7 +795,7 @@ export default function ATS() {
                 </form>
             )}
 
-            {!show && tab === 'candidates' && (
+            {!show && !selectedCandidate && tab === 'candidates' && (
                 <div className="table-wrap">
                     <table>
                         <thead>
@@ -694,6 +869,13 @@ export default function ATS() {
                                         </button>
                                     </td>
                                     <td>
+                                        <button
+                                            type="button"
+                                            className="text-btn"
+                                            onClick={() => viewCandidateProfile(c.id)}
+                                        >
+                                            View Profile
+                                        </button>
                                         <button
                                             type="button"
                                             className="text-btn"
@@ -902,6 +1084,209 @@ export default function ATS() {
                                 <tr><td colSpan="8" className="empty">
                                     No interviews scheduled.
                                 </td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {show && tab === 'offers' && (
+                <div className="employee-form">
+                    <h3>{offerForm.id ? 'Edit Offer' : 'Create Offer'}</h3>
+
+                    <form onSubmit={saveOffer}>
+                        <label>
+                            Application
+                            <select
+                                required
+                                value={offerForm.application_id}
+                                onChange={e => {
+                                    const app = applications.find(
+                                        a => String(a.id) === e.target.value
+                                    );
+
+                                    setOfferForm({
+                                        ...offerForm,
+                                        application_id: e.target.value,
+                                        job_title: app?.job_title || ''
+                                    });
+                                }}
+                            >
+                                <option value="">Select application</option>
+                                {applications
+                                    .filter(a => a.status === 'SELECTED')
+                                    .map(a => (
+                                        <option key={a.id} value={a.id}>
+                                            {a.candidate_name} - {a.job_title}
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+
+                        <label>
+                            Job Title
+                            <input
+                                required
+                                value={offerForm.job_title}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        job_title: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Salary
+                            <input
+                                type="number"
+                                required
+                                min="0"
+                                value={offerForm.salary}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        salary: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Offer Date
+                            <input
+                                type="date"
+                                required
+                                value={offerForm.offer_date || ''}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        offer_date: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Joining Date
+                            <input
+                                type="date"
+                                value={offerForm.joining_date || ''}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        joining_date: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Expiry Date
+                            <input
+                                type="date"
+                                value={offerForm.expiry_date || ''}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        expiry_date: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Notes
+                            <textarea
+                                value={offerForm.notes || ''}
+                                onChange={e =>
+                                    setOfferForm({
+                                        ...offerForm,
+                                        notes: e.target.value
+                                    })
+                                }
+                            />
+                        </label>
+
+                        <button type="submit">Save Offer</button>
+                    </form>
+                </div>
+            )}
+
+            {!show && tab === 'offers' && (
+                <div className="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Job</th>
+                                <th>Salary</th>
+                                <th>Joining Date</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {offers.map(offer => (
+                                <tr key={offer.id}>
+                                    <td>{offer.candidate_name}</td>
+                                    <td>{offer.job_title}</td>
+                                    <td>{offer.salary}</td>
+                                    <td>{offer.joining_date || '-'}</td>
+                                    <td>{offer.expiry_date || '-'}</td>
+                                    <td>
+                                        <select
+                                            value={offer.status}
+                                            onChange={e =>
+                                                changeOfferStatus(
+                                                    offer.id,
+                                                    e.target.value
+                                                )
+                                            }
+                                        >
+                                            {[
+                                                'DRAFT',
+                                                'SENT',
+                                                'ACCEPTED',
+                                                'DECLINED',
+                                                'EXPIRED',
+                                                'WITHDRAWN'
+                                            ].map(status => (
+                                                <option key={status} value={status}>
+                                                    {status}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <button
+                                            onClick={() => {
+                                                setOfferForm({
+                                                    ...offer,
+                                                    application_id: String(offer.application_id)
+                                                });
+                                                setShow(true);
+                                            }}
+                                        >
+                                            Edit
+                                        </button>
+
+                                        <button
+                                            onClick={() => deleteOffer(offer.id)}
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+
+                            {offers.length === 0 && (
+                                <tr>
+                                    <td colSpan="7">No offers found.</td>
+                                </tr>
                             )}
                         </tbody>
                     </table>

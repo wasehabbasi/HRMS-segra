@@ -10,6 +10,7 @@ import applicationRoutes from './routes/applicationRoutes.js';
 import interviewRoutes from './routes/interviewRoutes.js';
 import bulkResumeRoutes from './routes/bulkResumeRoutes.js';
 import offerRoutes from './routes/offerRoutes.js';
+import hiringRequestRoutes from './routes/hiringRequestRoutes.js';
 
 const app = express();
 app.use(helmet());
@@ -25,6 +26,7 @@ app.use('/api/applications', applicationRoutes);
 app.use('/api/interviews', interviewRoutes);
 app.use('/api/bulk-resumes', bulkResumeRoutes);
 app.use('/api/offers', offerRoutes);
+app.use('/api/hiring-requests', hiringRequestRoutes);
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ message: 'Internal server error.' });

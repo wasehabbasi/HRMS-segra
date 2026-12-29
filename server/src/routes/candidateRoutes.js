@@ -40,10 +40,4 @@ router.post(
   uploadCandidateResume
 );
 
-router.get(
-  '/:id/resume',
-  authorize('ADMIN', 'HR', 'RECRUITER'),
-  downloadCandidateResume
-);
-
 export default router;
