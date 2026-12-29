@@ -69,7 +69,7 @@ function App() {
           <section className="panel quick-panel"><div className="panel-head"><div><h2>Quick actions</h2><p className="muted">Common HR tasks</p></div></div><button onClick={() => navigate('/employees')}><span className="quick-icon"><Users size={18} /></span><span><b>Manage employees</b><small>Add or update employee records</small></span><ArrowUpRight size={16} /></button><button onClick={() => navigate('/ats')}><span className="quick-icon purple"><UserRoundSearch size={18} /></span><span><b>Review candidates</b><small>Move applicants through ATS</small></span><ArrowUpRight size={16} /></button><button onClick={() => navigate('/leaves')}><span className="quick-icon orange"><CalendarDays size={18} /></span><span><b>Review leave requests</b><small>Approve or decline requests</small></span><ArrowUpRight size={16} /></button></section></div>
         <Routes>
           <Route path="/employees" element={<Employees employees={employees} refresh={() => api.get('/employees').then(r => setEmployees(r.data))} />} /><Route path="/ats" element={<ATS />} /><Route path="/attendance" element={<Coming title="Attendance management" desc="Employee check-in, check-out and daily attendance records." />} /><Route path="/leaves" element={<Coming title="Leave management" desc="Review leave requests and manage employee time off." />} /><Route path="/jobs" element={<Jobs />} /></Routes>
-          
+
       </section></main></div>
 }
 function Stat({ title, value, note, icon: Icon }) { return <article className="stat-card"><div className="stat-top"><span>{title}</span><span className="stat-icon"><Icon size={18} /></span></div><strong>{value}</strong><small>{note}</small></article> }
@@ -78,7 +78,18 @@ function Employees({ employees, refresh }) { const [show, setShow] = useState(fa
 function Jobs() {
   const [jobs, setJobs] = useState([]); const [departments, setDepartments] = useState([]);
   const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
-  const empty = { title: '', department_id: '', location: '', employment_type: 'FULL_TIME', description: '', status: 'DRAFT' };
+  const empty = {
+    title: '',
+    department_id: '',
+    location: '',
+    employment_type: 'FULL_TIME',
+    description: '',
+    status: 'DRAFT',
+    required_skills: '',
+    min_experience_years: 0,
+    education_requirement: '',
+    screening_threshold: 70
+  };
   const [form, setForm] = useState(empty);
   async function load() { try { const [j, d] = await Promise.all([api.get('/jobs'), api.get('/jobs/departments')]); setJobs(j.data); setDepartments(d.data); } catch (err) { setError(err.response?.data?.message || 'Unable to load jobs.'); } }
   useEffect(() => { load(); }, []);
@@ -93,6 +104,58 @@ function Jobs() {
       <label>Location<input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="e.g. Remote / London" /></label>
       <label>Employment type<select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value })}><option value="FULL_TIME">Full time</option><option value="PART_TIME">Part time</option><option value="CONTRACT">Contract</option><option value="INTERNSHIP">Internship</option></select></label>
       <label>Status<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="DRAFT">Draft</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
+      <label>
+        Required Skills
+        <textarea
+          rows="3"
+          value={form.required_skills}
+          onChange={e => setForm({
+            ...form,
+            required_skills: e.target.value
+          })}
+          placeholder="React, Node.js, MySQL, JavaScript"
+        />
+      </label>
+
+      <label>
+        Minimum Experience (Years)
+        <input
+          type="number"
+          min="0"
+          step="0.5"
+          value={form.min_experience_years}
+          onChange={e => setForm({
+            ...form,
+            min_experience_years: e.target.value
+          })}
+        />
+      </label>
+
+      <label>
+        Education Requirement
+        <input
+          value={form.education_requirement}
+          onChange={e => setForm({
+            ...form,
+            education_requirement: e.target.value
+          })}
+          placeholder="BS Computer Science or equivalent"
+        />
+      </label>
+
+      <label>
+        Auto Shortlisting Score (%)
+        <input
+          type="number"
+          min="1"
+          max="100"
+          value={form.screening_threshold}
+          onChange={e => setForm({
+            ...form,
+            screening_threshold: e.target.value
+          })}
+        />
+      </label>
       <label className="job-description">Job description<textarea rows="4" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Responsibilities, requirements and qualifications..." required /></label>
       <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save job'}</button>
     </form>}

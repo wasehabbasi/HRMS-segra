@@ -47,6 +47,11 @@ export default function ATS() {
         meeting_link: ''
     });
 
+    const [bulkJobId, setBulkJobId] = useState('');
+    const [bulkResumes, setBulkResumes] = useState([]);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+
     async function loadData() {
         setError('');
         try {
@@ -79,6 +84,53 @@ export default function ATS() {
             await loadData();
         } catch (error) {
             alert(error.response?.data?.message || 'Resume upload failed.');
+        }
+    }
+
+    async function uploadBulkResumes(e) {
+        e.preventDefault();
+
+        if (!bulkJobId) {
+            setError('Please select a job.');
+            return;
+        }
+
+        if (!bulkResumes.length) {
+            setError('Please select resume files.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('job_id', bulkJobId);
+
+        bulkResumes.forEach(file => {
+            formData.append('resumes', file);
+        });
+
+        setBulkLoading(true);
+        setError('');
+        setNotice('');
+        setBulkResults(null);
+
+        try {
+            const response = await api.post(
+                '/bulk-resumes/upload',
+                formData
+            );
+
+            setBulkResults(response.data);
+            setNotice('Bulk resume processing completed.');
+
+            setBulkResumes([]);
+            await loadData();
+
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                'Bulk resume upload failed.'
+            );
+        } finally {
+            setBulkLoading(false);
         }
     }
 
@@ -217,6 +269,22 @@ export default function ATS() {
         } catch (error) {
             setError(
                 error.response?.data?.message || 'Feedback save failed.'
+            );
+        }
+    }
+
+    async function deleteInterview(id) {
+        if (!window.confirm('Are you sure you want to delete this interview?')) {
+            return;
+        }
+
+        try {
+            await api.delete(`/interviews/${id}`);
+            setNotice('Interview deleted successfully.');
+            await loadData();
+        } catch (error) {
+            setError(
+                error.response?.data?.message || 'Unable to delete interview.'
             );
         }
     }
@@ -572,6 +640,7 @@ export default function ATS() {
                                 <th>INTERVIEWER</th>
                                 <th>RESULT</th>
                                 <th>FEEDBACK</th>
+                                <th>ACTION</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -611,10 +680,19 @@ export default function ATS() {
                                             Save Feedback
                                         </button>
                                     </td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            className="text-btn"
+                                            onClick={() => deleteInterview(i.id)}
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                             {!interviews.length && (
-                                <tr><td colSpan="7" className="empty">
+                                <tr><td colSpan="8" className="empty">
                                     No interviews scheduled.
                                 </td></tr>
                             )}
