@@ -45,3 +45,5 @@ router.get(
   authorize('ADMIN', 'HR', 'RECRUITER'),
   downloadCandidateResume
 );
+
+export default router;
